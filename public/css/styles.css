@@ -1,0 +1,21 @@
+.center-text{
+    text-align: center;
+}
+
+.logout-button{
+    text-align: right;
+}
+
+.login-text{
+    text-align: center;
+    font-size: 150%;
+}
+
+#login-form{
+    margin: auto;
+    width: 50%;
+}
+
+.toggle-pass-text{
+    font-size: 75%;
+}

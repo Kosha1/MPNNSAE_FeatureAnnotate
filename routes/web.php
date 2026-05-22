@@ -1,0 +1,40 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+
+use App\Http\Controllers\LoginController;
+
+Route::get('/', function () {
+    return view('welcome');
+})->name('base');
+
+Route::get('/register', function () {
+    return view('register.get');
+});
+
+//Middleware Alias registered in bootstrap/app.php
+Route::middleware(['ensureUserLogIn'])->group(function () {
+    Route::get('/dashboard', function () {
+        return view('dashboard');
+    })->name('dashboard.get');
+});
+
+Route::middleware(['ensureGuest'])->group(function () {
+    Route::get('/login', function () {
+        return view('login');
+    })->name('login.get');
+
+    
+    Route::get('/register', function () {
+        return view('register');
+    })->name('register.get');
+
+    
+});
+
+
+Route::post('/login', [LoginController::class, 'authenticate'])->name('login.post');
+Route::post('/logout', [LoginController::class, 'logout'])->name('logout.post');
+Route::post('/register', [LoginController::class, 'register'])->name('register.post');
+
+

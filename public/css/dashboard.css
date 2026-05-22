@@ -1,0 +1,88 @@
+.top-bar{
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin:0;
+}
+
+
+/*Annotation Form CSS*/
+#annotateForm{
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  align-items: flex-start;
+}
+.vert-form-group{
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.vert-form-group label{
+  font-weight: bold;
+  display: block;
+}
+.label-spacer{
+  visibility: hidden;
+}
+#descriptionAnnotate{
+  min-width:40ch;
+  min-height:5lh;
+
+  height:5lh;
+  width:40ch;
+}
+
+
+/*Task List CSS*/
+.task-list {
+  list-style-type: none;
+  padding: 0;
+  max-height: 400px;
+  overflow-y: auto;
+}
+.task-list li {
+  padding: 0 0;
+  margin: 0 0;
+  background-color: #f9f9f9;
+  border: 1px solid #ddd;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.task-list li:not(.highlight-entry):hover {
+  background-color: #e0e0e0;
+}
+.task-list .highlight-entry{/*Selected items in list should be highlighted*/
+  background-color: blue;
+  font-weight: bold;
+  color: white;
+}
+.list-box{
+    min-width: 120px;
+}
+
+
+/*Molstar Library and Protein Display CSS*/
+.protein-content {
+  flex: 1; /* Makes this section take up all remaining space */
+  border: 1px solid #ddd;
+}
+.sae-content{/*Flex box and grid arrangements*/
+    display: flex;
+}
+.task-section{
+  display: flex;
+  flex: 0 0 auto;
+}
+.protein-grid{
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);/*3 columns*/
+  grid-template-rows: repeat(3, 1fr); /*4 rows*/
+
+  height:70vh;/*height percentage relative to viewport of screen*/
+  position: relative;
+}
+.protein-item{
+  position: relative;
+}
+
