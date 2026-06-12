@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\SAERetrievalController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -17,6 +18,10 @@ Route::middleware(['ensureUserLogIn'])->group(function () {
     Route::get('/dashboard', function () {
         return view('dashboard');
     })->name('dashboard.get');
+
+    //User requests to SAERetrievalController
+    Route::get('/user/completeddims', [SAERetrievalController::class, 'getCompletedDims']);
+    Route::get('/user/getdimdata/{dim_id}', [SAERetrievalController::class, 'getDimData']);
 });
 
 Route::middleware(['ensureGuest'])->group(function () {

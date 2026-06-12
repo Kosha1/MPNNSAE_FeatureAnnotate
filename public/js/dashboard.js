@@ -1,45 +1,44 @@
+let enabledInputs = false;
+
 //click Handler for ToDo List
 function handleListClick(event) {
-    // Find the closest list item that was clicked
-    const clickedItem = event.target.closest('li');
+    if(enabledInputs){
+        // Find the closest list item that was clicked
+        const clickedItem = event.target.closest('li');
 
-    // Check if the click was actually inside a list item
-    if (clickedItem && todoList.contains(clickedItem)) {
-        const itemId = clickedItem.dataset.id;
-        console.log('You clicked Item ' + itemId);
+        // Check if the click was actually inside a list item
+        if (clickedItem && todoList.contains(clickedItem)) {
+            const itemId = clickedItem.dataset.id;
+            console.log('You clicked Item ' + itemId);
+            fetchDimData(itemId);//retrieve data for this SAE dimension
 
-        //Remove highlight from all list items
-        const items = todoList.getElementsByTagName('li');
-        for (const item of items){
-            item.classList.remove('highlight-entry');
+            //Remove highlight from all list items
+            const items = todoList.getElementsByTagName('li');
+            for (const item of items){
+                item.classList.remove('highlight-entry');
+            }
+            clickedItem.classList.add('highlight-entry');
         }
-        clickedItem.classList.add('highlight-entry');
     }
 }
 
-// Generate 500 items dynamically for demonstration
 const todoList = document.getElementById('todoList');
 todoList.addEventListener('click', handleListClick);
-
 const completedList = document.getElementById('completedList');
+completedList.addEventListener('click', handleListClick);
 
-let htmlContent = '';
+//Store Molstar viewer instances
+molStarInstances = [];
 
-for (let i = 1; i <= 500; i++) {
-    // Store the ID in a data attribute for clean data retrieval
-    htmlContent += `<li data-id="${i}">Item ${i}</li>`;
-}
-todoList.innerHTML = htmlContent;
-
-completedList.innerHTML = htmlContent;
+initWebpage();
 
 
 //Molstar intialization
 //Create arrays for pdb ids and residue ids
-const pdbs = ['1cbs', '1hga', '2atw', '1bvc', '1crn', '1mbn', '1bqb', '1al1', '1cew', '3c04'];
-const res_ids = [23, 53, 12, 8, 42, 28, 19, 27, 51, 39];
+const pdbs = ['7leq', '1hga', '2atw', '1bvc', '1crn', '1mbn', '1bqb', '1al1', '1cew', '3c04'];
+const res_ids = [150, 53, 12, 8, 42, 28, 19, 27, 51, 39];
 
-
+/*
 //loop through 10 proteins and container
 for (let i = 1; i <=1; i++){
     let pdb_id = pdbs[i-1];
@@ -71,7 +70,8 @@ for (let i = 1; i <=1; i++){
             data: [
                 {
                     // Note: Use label_asym_id (mmCIF standard) instead of struct_asym_id
-                    label_asym_id: 'A',          
+                    //label_asym_id: 'A',          
+                    auth_asym_id: 'E',          //author annotated chain ID
                     beg_label_seq_id: res_id,        // Target residue ID start
                     end_label_seq_id: res_id,        // Target residue ID end
 
@@ -95,6 +95,7 @@ for (let i = 1; i <=1; i++){
         loadSubscription.unsubscribe();
     });
 }
+*/
 
 /* TO IMPLEMENT SAE DIMENSION TASKS, INITIALIZE 10 PERMANENT WEBGL CONTEXT AND REUSE THEM WITH THIS CODE SNIPPET
 // Clear any existing selections/highlights first
@@ -160,3 +161,132 @@ viewerInstance.events.loadComplete.subscribe(() => {
 
 });
 */
+
+async function initWebpage(){
+    const completed_dims = await getCompletedDims();
+
+    if (completed_dims === null){
+        alert("An Error occurred during backend fetching");
+        return;
+    }
+
+    //Initialize And Populate ToDO Lists and CompletedLists
+    initLists(completed_dims);
+
+    await initMolstar();
+
+    enabledInputs = true;
+}
+
+function initLists(completed){
+    let todoHTMLContent = '';
+    let completedHTMLContent = '';
+
+    const total_dims = 256 + 10;
+
+    //Initialize Completed List UI
+    const completedSet = new Set();
+    for(let i = 0; i < completed.length; i++){
+        completedHTMLContent += `<li data-id="c${completed[i]}">Dim ${completed[i]}</li>`;
+        completedSet.add(completed[i]);
+    }
+    //Intialize ToDO List UI
+    for (let i = 1; i <= total_dims; i++){
+        if(!completedSet.has(i)){
+            todoHTMLContent += `<li data-id="t${i}">Dim ${i}</li>`;
+        }
+    }
+
+    todoList.innerHTML = todoHTMLContent;
+    completedList.innerHTML = completedHTMLContent;
+}
+
+async function initMolstar(){
+    const options = {
+        moleculeId: '', // Leave blank
+        hideControls: true,
+        hideCanvasControls: ['all'],
+        bgColor: {r: 255, g: 255, b: 255},
+        lighting:'flat',
+        visualQuality: 'low',
+        landscape: false,
+
+        //hideStructure: ['water', 'het', 'carbs'], // Hides water, heteroatoms/ligands, and carbohydrates
+        //visualStyle: 'cartoon',
+    };
+
+    let numShown = 10;
+    for(let i = 1; i <= numShown; i++){
+        const viewerInstance = new PDBeMolstarPlugin();
+        molStarInstances.push(viewerInstance);//store instance in global array
+
+        let container_select = "#prot" + i + " .protein-render";
+        const viewerContainer = document.querySelector(container_select);
+
+        viewerInstance.render(viewerContainer, options);
+    }
+}
+
+//*****REQUESTS TO LARAVEL BACKEND*****
+// Helper to extract the cookie value
+function getCookie(name) {
+    const value = `; ${document.cookie}`;
+    const parts = value.split(`; ${name}=`);
+    if (parts.length === 2) return decodeURIComponent(parts.pop().split(';').shift());
+}
+
+async function getCompletedDims(){
+    const url = '/user/completeddims';
+
+    try {
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest', // Ensures Laravel returns JSON
+                'Accept': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+
+        const completedDims = await response.json();
+        
+        return completedDims;
+        
+    } catch (error) {
+        console.error('Error fetching user data:', error);
+
+        return null;
+    }
+}
+
+async function fetchDimData(dim){
+    let dim_id = dim.slice(1);
+    const url = '/user/getdimdata/' + dim_id;
+
+    try {
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest', // Ensures Laravel returns JSON
+                'Accept': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+
+        const dimdata = await response.json();
+        console.log(dimdata);
+        
+        
+        
+    } catch (error) {
+        console.error('Error fetching user data:', error);
+
+        return null;
+    }
+}
