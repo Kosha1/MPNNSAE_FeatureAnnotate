@@ -52,33 +52,43 @@
                     {{-- Each protein-item will have its protein-render class--}}
                     <div class="protein-item" id="prot1">
                         <div class="protein-render"></div>
+                        <div class="protein-text"></div>
                     </div>
                     <div class="protein-item" id="prot2">
                         <div class="protein-render"></div>
+                        <div class="protein-text"></div>
                     </div>
                     <div class="protein-item" id="prot3">
                         <div class="protein-render"></div>
+                        <div class="protein-text"></div>
                     </div>
                     <div class="protein-item" id="prot4">
                         <div class="protein-render"></div>
+                        <div class="protein-text"></div>
                     </div>
                     <div class="protein-item" id="prot5">
                         <div class="protein-render"></div>
+                        <div class="protein-text"></div>
                     </div>
                     <div class="protein-item" id="prot6">
                         <div class="protein-render"></div>
+                        <div class="protein-text"></div>
                     </div>
                     <div class="protein-item" id="prot7">
                         <div class="protein-render"></div>
+                        <div class="protein-text"></div>
                     </div>
                     <div class="protein-item" id="prot8">
                         <div class="protein-render"></div>
+                        <div class="protein-text"></div>
                     </div>
                     <div class="protein-item" id="prot9">
                         <div class="protein-render"></div>
+                        <div class="protein-text"></div>
                     </div>
                     <div class="protein-item" id="prot10">
                         <div class="protein-render"></div>
+                        <div class="protein-text"></div>
                     </div>
                 </div>
             </div>  

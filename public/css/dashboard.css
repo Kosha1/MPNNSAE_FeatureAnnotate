@@ -83,6 +83,20 @@
   position: relative;
 }
 .protein-item{
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.protein-render{
+  flex: 1; /*Takes up all vertical space except what the text needs*/
+  min-height: 0; /* Allows the canvas element inside to shrink to fit the flex item*/
   position: relative;
+}
+.protein-text{
+  flex: 0 0 auto; /* Don't grow, don't shrink, just take up necessary text space */
+}
+.protein-text p{
+  margin: 0;
 }
 
