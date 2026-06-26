@@ -28,7 +28,19 @@ const completedList = document.getElementById('completedList');
 completedList.addEventListener('click', handleListClick);
 
 //Store Molstar viewer instances
-molStarInstances = [];
+const numProteins = 10;
+let molStarInstances = [];
+const viewer_options = {
+    hideControls: true,
+    hideCanvasControls: ['all'],
+    bgColor: {r: 255, g: 255, b: 255},
+    lighting:'flat',
+    visualQuality: 'low',
+    landscape: false,
+
+    hideStructure: ['water', 'het', 'carbs'], // Hides water, heteroatoms/ligands, and carbohydrates
+    visualStyle: 'cartoon',
+}
 
 initWebpage();
 
@@ -204,19 +216,10 @@ function initLists(completed){
 async function initMolstar(){
     const options = {
         moleculeId: '', // Leave blank
-        hideControls: true,
-        hideCanvasControls: ['all'],
-        bgColor: {r: 255, g: 255, b: 255},
-        lighting:'flat',
-        visualQuality: 'low',
-        landscape: false,
-
-        //hideStructure: ['water', 'het', 'carbs'], // Hides water, heteroatoms/ligands, and carbohydrates
-        //visualStyle: 'cartoon',
+        ...viewer_options,
     };
 
-    let numShown = 10;
-    for(let i = 1; i <= numShown; i++){
+    for(let i = 1; i <= numProteins; i++){
         const viewerInstance = new PDBeMolstarPlugin();
         molStarInstances.push(viewerInstance);//store instance in global array
 
@@ -224,6 +227,55 @@ async function initMolstar(){
         const viewerContainer = document.querySelector(container_select);
 
         viewerInstance.render(viewerContainer, options);
+    }
+}
+
+/*
+** Draw the newly fetched Proteins with highlighted residue onto canvases   
+*/
+function displayProteins(pdbList){
+    if (pdbList.length !== numProteins){
+        alert("Fatal Error: Protein Lengths Do not Match");
+        console.log("Number of Displayed Proteins does not match");
+        return;
+    }
+
+    for(let i = 0; i < numProteins; i++){
+        //parse the pdb display infor
+        let newPdbId = pdbList[i].slice(0, 4);
+        let newChain = pdbList[i][4];
+        let newResId = pdbList[i].slice(5);
+
+        molStarInstances[i].visual.update({ moleculeId: newPdbId, ...viewer_options }, true); //clear previously displayed protein
+
+        const loadSubscription = molStarInstances[i].events.loadComplete.subscribe(() => {
+            molStarInstances[i].visual.select({
+                data: [{
+                    // Note: Use label_asym_id (mmCIF standard) instead of struct_asym_id for author labeled chain
+                    label_asym_id: newChain,          
+                    beg_label_seq_id: newResId,        // Target residue ID start
+                    end_label_seq_id: newResId,        // Target residue ID end
+
+                    label_atom_id: 'CA',
+                    sizeFactor: 2.5, 
+                    
+                    // Set structural parameters directly in the selection object
+                    color: '#ff0000',            // Solid Red hex color
+                    representation: 'spacefill', // Renders the selection as spheres
+                    representationColor: '#ff0000',
+                    
+                    sideChain: false,            // Strips sidechains to isolate backbone atoms
+                    //focus: true                  // Centers and zooms the camera onto this sphere
+                }],
+        
+                nonSelectedColor: '#0000ff' 
+            });
+            
+            // Unsubscribe so this hook doesn't trigger on future loads unintentionally
+            loadSubscription.unsubscribe();
+        });
+        
+
     }
 }
 
@@ -281,6 +333,8 @@ async function fetchDimData(dim){
 
         const dimdata = await response.json();
         console.log(dimdata);
+
+        displayProteins(dimdata);
         
         
         
