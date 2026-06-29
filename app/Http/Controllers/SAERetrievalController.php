@@ -49,6 +49,27 @@ class SAERetrievalController extends Controller
     }
 
     /**
+     * Function should return the currently stored text annotation and score for the clicked on completed dimension
+     */
+    public function getDimAnnotation(Request $request, string $dim_id){
+        $user = $request->user();
+        $rand_dim_id = (int)$dim_id;//1-indexed dimension
+        $true_dim_id = (int) $user->saedim_map[$rand_dim_id - 1];//database array is 0 indexed
+
+        //Fetch the text annotation and score for this dimension from the model
+        $annotation = $user->annotations()->where('dim_index', $true_dim_id)->first(['annotation', 'score']);
+
+        if(!$annotation){
+            return response()->json(['error' => "Annotation Missing"], 404);
+        }
+
+        return response()->json([
+            'annotation' => $annotation->annotation,
+            'score' => $annotation->score,
+        ]);
+    }
+
+    /**
      * Write the submitted annotation (with the true dim_id) to database
      * $dim_id argument has 't' or 'c' char before dimension number (ToDO vs Completed)
      */

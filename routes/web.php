@@ -22,6 +22,7 @@ Route::middleware(['ensureUserLogIn'])->group(function () {
     //User requests to SAERetrievalController
     Route::get('/user/completeddims', [SAERetrievalController::class, 'getCompletedDims']);
     Route::get('/user/getdimdata/{dim_id}', [SAERetrievalController::class, 'getDimData']);
+    Route::get('/user/getannotation/{dim_id}', [SAERetrievalController::class, 'getDimAnnotation']);
 
     Route::post('/user/submitannotation/{dim_id}', [SAERetrievalController::class, 'submitAnnotation']);
 });

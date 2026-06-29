@@ -11,6 +11,12 @@ function handleToDoListClick(event) {
         // Check if the click was actually inside a list item
         if (clickedItem && todoList.contains(clickedItem)) {
             const itemId = clickedItem.dataset.id;
+
+            //prevent refreshes/requeries if clicking on currently selected dimensions
+            if(selectedDim === itemId.slice(1)){
+                return;
+            }
+
             selectedDim = itemId.slice(1);
             selectedIsNotAnnotatedDim = true;
             console.log('You clicked Item ' + itemId);
@@ -18,6 +24,8 @@ function handleToDoListClick(event) {
             //Clear form and Annotation Submission Text
             annotate_form.reset();
             form_submit_status.textContent = "";
+            previous_score = "";
+            previous_text = "";
 
             fetchDimData(itemId);//retrieve data for this SAE dimension
 
@@ -43,6 +51,12 @@ function handleCompletedListClick(event){
 
         if(clickedItem && completedList.contains(clickedItem)){
             const itemId = clickedItem.dataset.id;
+
+            //prevent refreshes/requeries if clicking on currently selected dimensions
+            if(selectedDim === itemId.slice(1)){
+                return;
+            }
+
             selectedDim = itemId.slice(1);
             selectedIsNotAnnotatedDim = false;
             console.log('You clicked Item ' + itemId);
@@ -52,6 +66,9 @@ function handleCompletedListClick(event){
             form_submit_status.textContent = "";
 
             fetchDimData(itemId);//retrieve data for this SAE dimension
+
+            //Retrieve the currently stored annotation for this Completed Dimension
+            fetchCurrentAnnotation(itemId);
 
             //Remove highlight from all Completed And Todo list items
             let items = todoList.getElementsByTagName('li');
@@ -78,6 +95,12 @@ completedList.addEventListener('click', handleCompletedListClick);
 const annotate_form = document.getElementById('annotateForm');
 annotate_form.addEventListener('submit', submitAnnotation);
 const form_submit_status = document.getElementById('formstatus');
+const textarea_form = document.getElementById('descriptionAnnotate');
+const score_form = document.getElementById('annotateScore');
+
+//Keep track of previous data in form in order not to submit same thing
+let previous_text = null;
+let previous_score = null;
 
 //Store Molstar viewer instances
 const numProteins = 10;
@@ -273,11 +296,49 @@ async function fetchDimData(dim){
         }
 
         const dimdata = await response.json();
-        console.log(dimdata);
+        //console.log(dimdata);
 
         displayProteins(dimdata);
         
         
+        
+    } catch (error) {
+        console.error('Error fetching user data:', error);
+
+        return null;
+    }
+}
+
+async function fetchCurrentAnnotation(dim){
+    let dim_id = dim.slice(1);
+    const url = '/user/getannotation/' + dim_id;
+
+    try {
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest', // Ensures Laravel returns JSON
+                'Accept': 'application/json'
+            }
+        });
+
+        if(!response.status === 404){
+            alert("Something went wrong! Completed Annotation Missing");
+            throw new Error("Completed Annotation Is Missing From Server!");
+        }
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+
+        const annotation = await response.json();
+        //console.log(annotation);
+        textarea_form.value = annotation["annotation"];
+        score_form.value = annotation["score"];
+
+        //store annotations as previous form data
+        previous_score = annotation["score"];
+        previous_text = annotation["annotation"];
         
     } catch (error) {
         console.error('Error fetching user data:', error);
@@ -300,6 +361,12 @@ async function submitAnnotation(event){
     }
     else{
         url = '/user/submitannotation/c' + selectedDim;
+
+        //Check that the current data in form is new and not equal to previously submitted data
+        if(previous_text === textarea_form.value && previous_score.toString() === score_form.value){
+            form_submit_status.textContent = "Submit a new Annotation";
+            return;
+        }
     }
 
 
@@ -350,15 +417,17 @@ async function submitAnnotation(event){
         }
 
         const data = await response.json();
-        console.log(data);
+        //console.log(data);
         form_submit_status.textContent = `Annotation For Dimension ${selectedDim} Submitted Successfully`;
 
         //Move Previously UnAnnotated Dimensions to Completed List
         if (selectedIsNotAnnotatedDim){
+            selectedIsNotAnnotatedDim = false;
+
             //Remove from ToDO List
             const list_item = document.querySelector(`#todoList li[data-id="t${selectedDim}"]`);
             if (list_item){
-                console.log("Found li element to be removed");
+                //console.log("Found li element to be removed");
                 list_item.remove();
             }
 
@@ -369,6 +438,9 @@ async function submitAnnotation(event){
             li.classList.add('highlight-entry');
             completedList.appendChild(li);
         }
+
+        previous_score = score_form.value;
+        previous_text = textarea_form.value;
     }
     catch(error){
         console.error('Error Submitting Annotation:', error);
