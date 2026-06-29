@@ -22,6 +22,8 @@ Route::middleware(['ensureUserLogIn'])->group(function () {
     //User requests to SAERetrievalController
     Route::get('/user/completeddims', [SAERetrievalController::class, 'getCompletedDims']);
     Route::get('/user/getdimdata/{dim_id}', [SAERetrievalController::class, 'getDimData']);
+
+    Route::post('/user/submitannotation/{dim_id}', [SAERetrievalController::class, 'submitAnnotation']);
 });
 
 Route::middleware(['ensureGuest'])->group(function () {
@@ -37,6 +39,9 @@ Route::middleware(['ensureGuest'])->group(function () {
     
 });
 
+Route::get('/csrf-token', function () {
+    return response()->json(['token' => csrf_token()]);
+});
 
 Route::post('/login', [LoginController::class, 'authenticate'])->name('login.post');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout.post');

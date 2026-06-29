@@ -11,6 +11,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class SAEAnnotation extends Model
 {
+    // Explicitly define the table name
+    protected $table = 'sae_annotations';
+
     protected $fillable = [
         'user_id',
         'dim_index',

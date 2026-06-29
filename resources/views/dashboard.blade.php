@@ -118,7 +118,7 @@
                     <button type="submit">Submit</button>
                 </div>
             </form>
-
+            <p><strong>Annotation Submission Status: <span id="formstatus"></span></strong></p>
         </div>
 
 

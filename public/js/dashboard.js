@@ -1,7 +1,9 @@
 let enabledInputs = false;
+let selectedDim = null;//global variable that stores the currently selected dimension
+let selectedIsNotAnnotatedDim = null;//global variables that stores if the currently selected dimension is Not Annotated
 
 //click Handler for ToDo List
-function handleListClick(event) {
+function handleToDoListClick(event) {
     if(enabledInputs){
         // Find the closest list item that was clicked
         const clickedItem = event.target.closest('li');
@@ -9,23 +11,73 @@ function handleListClick(event) {
         // Check if the click was actually inside a list item
         if (clickedItem && todoList.contains(clickedItem)) {
             const itemId = clickedItem.dataset.id;
+            selectedDim = itemId.slice(1);
+            selectedIsNotAnnotatedDim = true;
             console.log('You clicked Item ' + itemId);
+
+            //Clear form and Annotation Submission Text
+            annotate_form.reset();
+            form_submit_status.textContent = "";
+
             fetchDimData(itemId);//retrieve data for this SAE dimension
 
-            //Remove highlight from all list items
-            const items = todoList.getElementsByTagName('li');
+            //Remove highlight from all Completed And Todo list items
+            let items = todoList.getElementsByTagName('li');
             for (const item of items){
                 item.classList.remove('highlight-entry');
             }
+            items = completedList.getElementsByTagName('li');
+            for (const item of items){
+                item.classList.remove('highlight-entry');
+            }
+
+            //add highlight to selected Dim
+            clickedItem.classList.add('highlight-entry');
+        }
+    }
+}
+
+function handleCompletedListClick(event){
+    if (enabledInputs){
+        const clickedItem = event.target.closest('li');
+
+        if(clickedItem && completedList.contains(clickedItem)){
+            const itemId = clickedItem.dataset.id;
+            selectedDim = itemId.slice(1);
+            selectedIsNotAnnotatedDim = false;
+            console.log('You clicked Item ' + itemId);
+
+            //Clear form and Annotation Submission Text
+            annotate_form.reset();
+            form_submit_status.textContent = "";
+
+            fetchDimData(itemId);//retrieve data for this SAE dimension
+
+            //Remove highlight from all Completed And Todo list items
+            let items = todoList.getElementsByTagName('li');
+            for (const item of items){
+                item.classList.remove('highlight-entry');
+            }
+            items = completedList.getElementsByTagName('li');
+            for (const item of items){
+                item.classList.remove('highlight-entry');
+            }
+
+            //add highlight to selected Dim
             clickedItem.classList.add('highlight-entry');
         }
     }
 }
 
 const todoList = document.getElementById('todoList');
-todoList.addEventListener('click', handleListClick);
+todoList.addEventListener('click', handleToDoListClick);
 const completedList = document.getElementById('completedList');
-completedList.addEventListener('click', handleListClick);
+completedList.addEventListener('click', handleCompletedListClick);
+
+//Annotation form
+const annotate_form = document.getElementById('annotateForm');
+annotate_form.addEventListener('submit', submitAnnotation);
+const form_submit_status = document.getElementById('formstatus');
 
 //Store Molstar viewer instances
 const numProteins = 10;
@@ -232,4 +284,95 @@ async function fetchDimData(dim){
 
         return null;
     }
+}
+
+async function submitAnnotation(event){
+    event.preventDefault();//prevent page refresh
+
+    if(selectedDim === null || selectedIsNotAnnotatedDim === null){
+        return;
+    }
+
+    let url;
+    //t is for To DO, c is for completed previously
+    if(selectedIsNotAnnotatedDim){
+        url = '/user/submitannotation/t' + selectedDim;
+    }
+    else{
+        url = '/user/submitannotation/c' + selectedDim;
+    }
+
+
+    let token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+
+    try{
+        let response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': token,
+                'Accept': 'application/json'
+            },
+            body: formData
+        });
+
+        //check if session has expired
+        if (response.status === 419){
+            console.log('CSRF token expired. Attempting to refresh token');
+            try{
+                const refreshResponse = await fetch('/csrf-token');
+                const data = await refreshResponse.json();
+                document.querySelector('meta[name="csrf-token"]').content = data.token;//update DOM with new token
+
+                response = await fetch(url,{
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': data.token,
+                        'Accept': 'application/json'
+                    },
+                    body: formData
+                });
+            }
+            catch (refreshError){
+                console.error('Failed to refresh CSRF token:', refreshError);
+                return null;
+            }
+        }
+
+        if (!response.ok) {
+            if(response.status === 422){
+                form_submit_status.textContent = `Failed to Submit Annotation for Dimension ${selectedDim}. Validation failed: Text may be too long`;
+            }
+
+            throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+
+        const data = await response.json();
+        console.log(data);
+        form_submit_status.textContent = `Annotation For Dimension ${selectedDim} Submitted Successfully`;
+
+        //Move Previously UnAnnotated Dimensions to Completed List
+        if (selectedIsNotAnnotatedDim){
+            //Remove from ToDO List
+            const list_item = document.querySelector(`#todoList li[data-id="t${selectedDim}"]`);
+            if (list_item){
+                console.log("Found li element to be removed");
+                list_item.remove();
+            }
+
+            //Add to Completed List
+            const li = document.createElement('li');
+            li.textContent = `Dim ${selectedDim}`;
+            li.dataset.id = `c${selectedDim}`;
+            li.classList.add('highlight-entry');
+            completedList.appendChild(li);
+        }
+    }
+    catch(error){
+        console.error('Error Submitting Annotation:', error);
+        return null;
+    }
+
 }
