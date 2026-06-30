@@ -276,39 +276,6 @@ async function displayProteins(pdbList){
 
         //Push the promise to the array
         molstarUpdatePromises.push(proteinPromise);
-        /*
-        //Update Protein Structure Model
-        molStarInstances[i].visual.update({ moleculeId: newPdbId, ...viewer_options }, true); //clear previously displayed protein
-
-        const loadSubscription = molStarInstances[i].events.loadComplete.subscribe(() => {
-            molStarInstances[i].visual.select({
-                data: [{
-                    // Note: Use label_asym_id (mmCIF standard) instead of struct_asym_id for author labeled chain
-                    label_asym_id: newChain,
-                    //Author assigned Residue ID          
-                    beg_auth_seq_id: newResId,        // Target residue ID start
-                    end_auth_seq_id: newResId,        // Target residue ID end
-
-                    label_atom_id: 'CA',
-                    sizeFactor: 2.5, 
-                    
-                    // Set structural parameters directly in the selection object
-                    color: '#ff0000',            // Solid Red hex color
-                    representation: 'spacefill', // Renders the selection as spheres
-                    representationColor: '#ff0000',
-                    
-                    sideChain: false,            // Strips sidechains to isolate backbone atoms
-                    //focus: true                  // Centers and zooms the camera onto this sphere
-                }],
-        
-                nonSelectedColor: '#0000ff' 
-            });
-            
-            // Unsubscribe so this hook doesn't trigger on future loads unintentionally
-            loadSubscription.unsubscribe();
-        });
-        */
-
     }
 
     //Wait for all promises to resolve
