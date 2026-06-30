@@ -4,6 +4,10 @@
   align-items: center;
   margin:0;
 }
+.logout-group{
+  display: flex;
+  gap:15px;
+}
 
 
 /*Annotation Form CSS*/

@@ -21,12 +21,16 @@
 
         <div class="top-bar">
             <h2 style="margin:0">SAE Feature Annotation Dashboard</h2>
-            <p style="margin:0">You are logged in, {{ auth()->user()->username }}</p>
+            <p style="margin:0"><strong><a href=" {{ route('downloadannotations.get') }}">Download Annotations</a></strong></p>
 
-            <form class="logout-button" id="logout-form" action="{{ route('logout.post') }}" method="POST">
-                @csrf
-                <input type="submit" value="Logout"/>
-            </form>
+            <div class="logout-group">
+                <p style="margin:0">You are logged in, {{ auth()->user()->username }}</p>
+
+                <form class="logout-button" id="logout-form" action="{{ route('logout.post') }}" method="POST">
+                    @csrf
+                    <input type="submit" value="Logout"/>
+                </form>
+            </div>
         </div>
         
 

@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use App\Models\SAEAnnotation;
+use App\Models\User;
+
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SAERetrievalController extends Controller
 {
@@ -105,5 +108,47 @@ class SAERetrievalController extends Controller
 
         return response()->json(['status'=>'Annotation Submitted Successfully']);
 
+    }
+
+    /**
+     * Download a CSV file containing Annotations for all SAE Dimensions for a specific user
+     */
+    public function getUserAnnotations(Request $request, string $user_id): StreamedResponse{
+        $username = User::where('id', $user_id)->value('username');
+
+        //CSV filename and headers
+        $fileName = "sae_annotations_{$username}.csv";
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
+            'Pragma' => 'no-cache',
+            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
+            'Expires' => '0',
+        ];
+
+        //stream the response
+        return response()->stream(function () use ($user_id) {
+            // Open PHP output stream
+            $file = fopen('php://output', 'w');
+
+            // Add the CSV headers
+            fputcsv($file, ['Dimension', 'Score', 'Annotation']);
+
+            // Use chunking to keep memory usage low
+            SAEAnnotation::where('user_id', $user_id)
+                ->select('dim_index', 'score', 'annotation')
+                ->chunk(500, function ($annotations) use ($file) {
+                    foreach ($annotations as $row) {
+                        fputcsv($file, [
+                            $row->dim_index,
+                            $row->score,
+                            $row->annotation,
+                        ]);
+                    }
+                });
+
+            // Close the stream
+            fclose($file);
+        }, 200, $headers);
     }
 }

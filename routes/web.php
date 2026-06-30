@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\SAERetrievalController;
+use App\Models\User;
 
 Route::get('/', function () {
     return view('welcome');
@@ -19,10 +20,17 @@ Route::middleware(['ensureUserLogIn'])->group(function () {
         return view('dashboard');
     })->name('dashboard.get');
 
+    Route::get('/downloadannotations', function(){
+        $users = User::select('id', 'username')->get();
+
+        return view('downloadannotations', compact('users'));
+    })->name('downloadannotations.get');
+
     //User requests to SAERetrievalController
     Route::get('/user/completeddims', [SAERetrievalController::class, 'getCompletedDims']);
     Route::get('/user/getdimdata/{dim_id}', [SAERetrievalController::class, 'getDimData']);
     Route::get('/user/getannotation/{dim_id}', [SAERetrievalController::class, 'getDimAnnotation']);
+    Route::get('/getuserannotations/{user_id}', [SAERetrievalController::class, 'getUserAnnotations']);
 
     Route::post('/user/submitannotation/{dim_id}', [SAERetrievalController::class, 'submitAnnotation']);
 });
