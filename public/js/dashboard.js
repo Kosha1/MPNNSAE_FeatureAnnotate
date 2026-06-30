@@ -98,6 +98,82 @@ function changeHighlight(clickedItem){
     clickedItem.classList.add('highlight-entry');
 }
 
+async function handleKeyPress(event){
+    if (selectedDim === null || !enabledInputs){
+        return;
+    }
+    const key = event.key;
+    if (key !== "ArrowUp" && key !== "ArrowDown" && key !== "z"){
+        return;
+    }
+    if (key === "ArrowUp" || key === "ArrowDown"){
+        event.preventDefault();
+    }
+
+    const current_selected_dim = document.querySelector('.highlight-entry');
+
+    enabledInputs = false;
+    showLoader();
+
+    if (current_selected_dim){
+        const element_above = current_selected_dim.previousElementSibling;
+        const element_below = current_selected_dim.nextElementSibling;
+
+        if (key === "ArrowUp" && element_above){
+            element_above.scrollIntoView({
+                behavior: 'smooth',
+                block: 'nearest',
+            });
+            await selectDimensionElement(element_above);
+        }
+        else if (key === "ArrowDown" && element_below){
+            element_below.scrollIntoView({
+                behavior: 'smooth',
+                block: 'nearest',
+            });
+            await selectDimensionElement(element_below);
+        }
+        else if (key === "z"){
+            let dim_element;
+            if(selectedIsNotAnnotatedDim){//switch to completed list
+                dim_element = document.querySelector('#completedList li');
+            }
+            else{//switch to ToDo list
+                dim_element = document.querySelector('#todoList li');
+            }
+
+            if (dim_element){
+                await selectDimensionElement(dim_element);
+            }
+        }
+    }
+
+    hideLoader();
+    enabledInputs = true;
+}
+
+async function selectDimensionElement(element){
+    const itemId = element.dataset.id;
+    changeHighlight(element);
+
+    selectedDim = itemId.slice(1);
+    if (itemId[0] === 'c') selectedIsNotAnnotatedDim = false;
+    else selectedIsNotAnnotatedDim = true;
+
+    //Clear form and Annotation Submission Text
+    annotate_form.reset();
+    form_submit_status.textContent = "";
+
+    if(!selectedIsNotAnnotatedDim){
+        //Retrieve the currently stored annotation for this Completed Dimension
+        fetchCurrentAnnotation(itemId);
+    }
+
+    await fetchDimData(itemId);//retrieve data for this SAE dimension
+}
+
+document.addEventListener('keydown', handleKeyPress);
+
 const todoList = document.getElementById('todoList');
 todoList.addEventListener('click', handleToDoListClick);
 const completedList = document.getElementById('completedList');

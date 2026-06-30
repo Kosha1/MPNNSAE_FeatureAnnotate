@@ -125,6 +125,14 @@
             <p><strong>Annotation Submission Status: <span id="formstatus"></span></strong></p>
         </div>
 
+        <div id="instructions">
+            <p>
+                Click on a dimension in the tables <br>
+                When a dimension is selected, use ArrowUp and ArrowDown to go up and down <br>
+                Press z to switch between tables
+            </p>
+        </div>
+
         <div id="loading-overlay">
             <div class="spinner"></div>
         </div>
