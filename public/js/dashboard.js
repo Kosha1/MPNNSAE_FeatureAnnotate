@@ -2,8 +2,17 @@ let enabledInputs = false;
 let selectedDim = null;//global variable that stores the currently selected dimension
 let selectedIsNotAnnotatedDim = null;//global variables that stores if the currently selected dimension is Not Annotated
 
+//Toggling Loading Overlay Functions
+const loadingoverlay = document.getElementById("loading-overlay");
+function showLoader(){
+    loadingoverlay.classList.remove("hidden");
+}
+function hideLoader(){
+    loadingoverlay.classList.add("hidden");
+}
+
 //click Handler for ToDo List
-function handleToDoListClick(event) {
+async function handleToDoListClick(event) {
     if(enabledInputs){
         // Find the closest list item that was clicked
         const clickedItem = event.target.closest('li');
@@ -11,15 +20,19 @@ function handleToDoListClick(event) {
         // Check if the click was actually inside a list item
         if (clickedItem && todoList.contains(clickedItem)) {
             const itemId = clickedItem.dataset.id;
-
             //prevent refreshes/requeries if clicking on currently selected dimensions
             if(selectedDim === itemId.slice(1)){
                 return;
             }
 
+            enabledInputs = false;
+            showLoader();
+
+            changeHighlight(clickedItem);
+
             selectedDim = itemId.slice(1);
             selectedIsNotAnnotatedDim = true;
-            console.log('You clicked Item ' + itemId);
+            //console.log('You clicked Item ' + itemId);
 
             //Clear form and Annotation Submission Text
             annotate_form.reset();
@@ -27,63 +40,62 @@ function handleToDoListClick(event) {
             previous_score = "";
             previous_text = "";
 
-            fetchDimData(itemId);//retrieve data for this SAE dimension
+            await fetchDimData(itemId);//retrieve data for this SAE dimension
 
-            //Remove highlight from all Completed And Todo list items
-            let items = todoList.getElementsByTagName('li');
-            for (const item of items){
-                item.classList.remove('highlight-entry');
-            }
-            items = completedList.getElementsByTagName('li');
-            for (const item of items){
-                item.classList.remove('highlight-entry');
-            }
-
-            //add highlight to selected Dim
-            clickedItem.classList.add('highlight-entry');
+            hideLoader();
+            enabledInputs = true;
         }
     }
 }
 
-function handleCompletedListClick(event){
+async function handleCompletedListClick(event){
     if (enabledInputs){
         const clickedItem = event.target.closest('li');
 
         if(clickedItem && completedList.contains(clickedItem)){
             const itemId = clickedItem.dataset.id;
-
             //prevent refreshes/requeries if clicking on currently selected dimensions
             if(selectedDim === itemId.slice(1)){
                 return;
             }
 
+            enabledInputs = false;
+            showLoader();
+
+            changeHighlight(clickedItem);
+
             selectedDim = itemId.slice(1);
             selectedIsNotAnnotatedDim = false;
-            console.log('You clicked Item ' + itemId);
+            //console.log('You clicked Item ' + itemId);
 
             //Clear form and Annotation Submission Text
             annotate_form.reset();
             form_submit_status.textContent = "";
 
-            fetchDimData(itemId);//retrieve data for this SAE dimension
-
             //Retrieve the currently stored annotation for this Completed Dimension
             fetchCurrentAnnotation(itemId);
 
-            //Remove highlight from all Completed And Todo list items
-            let items = todoList.getElementsByTagName('li');
-            for (const item of items){
-                item.classList.remove('highlight-entry');
-            }
-            items = completedList.getElementsByTagName('li');
-            for (const item of items){
-                item.classList.remove('highlight-entry');
-            }
+            await fetchDimData(itemId);//retrieve data for this SAE dimension
 
-            //add highlight to selected Dim
-            clickedItem.classList.add('highlight-entry');
+            hideLoader();
+            enabledInputs = true;
         }
     }
+}
+
+//Change the Highlighted List Item in ToDO and Completed Dimension Lists
+function changeHighlight(clickedItem){
+    //Remove highlight from all Completed And Todo list items
+    let items = todoList.getElementsByTagName('li');
+    for (const item of items){
+        item.classList.remove('highlight-entry');
+    }
+    items = completedList.getElementsByTagName('li');
+    for (const item of items){
+        item.classList.remove('highlight-entry');
+    }
+    //add highlight to selected Dim
+    clickedItem.classList.add('highlight-entry');
 }
 
 const todoList = document.getElementById('todoList');
@@ -130,9 +142,10 @@ async function initWebpage(){
     //Initialize And Populate ToDO Lists and CompletedLists
     initLists(completed_dims);
 
-    await initMolstar();
     initProteinText();
+    await initMolstar();
 
+    hideLoader();
     enabledInputs = true;
 }
 
@@ -165,6 +178,8 @@ async function initMolstar(){
         ...viewer_options,
     };
 
+    const molStarPromises = [];//Array of promises that will track when molstar will finish rendering
+
     for(let i = 1; i <= numProteins; i++){
         const viewerInstance = new PDBeMolstarPlugin();
         molStarInstances.push(viewerInstance);//store instance in global array
@@ -172,7 +187,15 @@ async function initMolstar(){
         let container_select = "#prot" + i + " .protein-render";
         const viewerContainer = document.querySelector(container_select);
 
-        viewerInstance.render(viewerContainer, options);
+        const render_promise = viewerInstance.render(viewerContainer, options);
+        molStarPromises.push(render_promise);
+    }
+
+    //Use Promise Array to await for completion of all proteins
+    try{
+        await Promise.all(molStarPromises);
+    } catch(error){
+        alert("One or more Proteins failed to load in MolStar Instance");
     }
 }
 
@@ -187,12 +210,14 @@ function initProteinText(){
 /*
 ** Draw the newly fetched Proteins with highlighted residue onto canvases   
 */
-function displayProteins(pdbList){
+async function displayProteins(pdbList){
     if (pdbList.length !== numProteins){
         alert("Fatal Error: Protein Lengths Do not Match");
         console.log("Number of Displayed Proteins does not match");
         return;
     }
+
+    const molstarUpdatePromises = [];
 
     for(let i = 0; i < numProteins; i++){
         //parse the pdb display info
@@ -207,7 +232,51 @@ function displayProteins(pdbList){
         document.querySelector("#prot" + protid + " [data-id='chainid']").textContent = newChain;
         document.querySelector("#prot" + protid + " [data-id='resid']").textContent = newResId;
 
+        const proteinPromise = new Promise((resolve, reject) => {
+            const loadSubscription = molStarInstances[i].events.loadComplete.subscribe(() => {
+                try{
+                    molStarInstances[i].visual.select({
+                        data: [{
+                            // Note: Use label_asym_id (mmCIF standard) instead of struct_asym_id for author labeled chain
+                            label_asym_id: newChain,
+                            //Author assigned Residue ID          
+                            beg_auth_seq_id: newResId,        // Target residue ID start
+                            end_auth_seq_id: newResId,        // Target residue ID end
 
+                            label_atom_id: 'CA',
+                            sizeFactor: 2.5, 
+                            
+                            // Set structural parameters directly in the selection object
+                            color: '#ff0000',            // Solid Red hex color
+                            representation: 'spacefill', // Renders the selection as spheres
+                            representationColor: '#ff0000',
+                            
+                            sideChain: false,            // Strips sidechains to isolate backbone atoms
+                            //focus: true                  // Centers and zooms the camera onto this sphere
+                        }],
+                
+                        nonSelectedColor: '#0000ff' 
+                    });
+
+                    // Unsubscribe so this hook doesn't trigger on future loads unintentionally
+                    loadSubscription.unsubscribe();
+
+                    //Resolve the promise for this specific protein
+                    resolve(`Protein ${protid} fully updated and highlighted.`);
+
+                } catch(error){
+                    loadSubscription.unsubscribe();
+                    reject(error);
+                }                
+            });
+
+            //Trigger visual update of molstar canvas
+            molStarInstances[i].visual.update({ moleculeId: newPdbId, ...viewer_options }, true); //clear previously displayed protein        
+        });
+
+        //Push the promise to the array
+        molstarUpdatePromises.push(proteinPromise);
+        /*
         //Update Protein Structure Model
         molStarInstances[i].visual.update({ moleculeId: newPdbId, ...viewer_options }, true); //clear previously displayed protein
 
@@ -238,8 +307,16 @@ function displayProteins(pdbList){
             // Unsubscribe so this hook doesn't trigger on future loads unintentionally
             loadSubscription.unsubscribe();
         });
-        
+        */
 
+    }
+
+    //Wait for all promises to resolve
+    try{
+        await Promise.all(molstarUpdatePromises);
+        //console.log("All Proteins Loaded Successfully");
+    } catch (error){
+        alert("An error occurred while updating proteins in MolStar");
     }
 }
 
@@ -298,7 +375,7 @@ async function fetchDimData(dim){
         const dimdata = await response.json();
         //console.log(dimdata);
 
-        displayProteins(dimdata);
+        await displayProteins(dimdata);
         
         
         
@@ -348,6 +425,10 @@ async function fetchCurrentAnnotation(dim){
 }
 
 async function submitAnnotation(event){
+    if(!enabledInputs){
+        return;
+    }
+
     event.preventDefault();//prevent page refresh
 
     if(selectedDim === null || selectedIsNotAnnotatedDim === null){

@@ -125,6 +125,9 @@
             <p><strong>Annotation Submission Status: <span id="formstatus"></span></strong></p>
         </div>
 
+        <div id="loading-overlay">
+            <div class="spinner"></div>
+        </div>
 
         <script src="{{ asset('js/dashboard.js')}}"></script>
     </body>
