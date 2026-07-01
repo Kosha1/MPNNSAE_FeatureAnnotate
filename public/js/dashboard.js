@@ -143,6 +143,11 @@ async function handleKeyPress(event){
             }
 
             if (dim_element){
+                dim_element.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'nearest',
+                });
+
                 await selectDimensionElement(dim_element);
             }
         }
@@ -279,14 +284,20 @@ function initProteinText(){
     for(let i = 1; i <= numProteins; i++){
         let text_div_id = "#prot" + i + " .protein-text";
         const text_div = document.querySelector(text_div_id);
-        text_div.innerHTML = "<p>PDB:<span data-id='pdbid'></span> Chain:<span data-id='chainid'></span> Res:<span data-id='resid'></span></p>";
+        text_div.innerHTML = `<p>PDB:<span data-id='pdbid'></span> Chain:<span data-id='chainid'></span> Res:<span data-id='resid'></span>
+        <b><span data-id='AAtype'></span></b> SS:<b><span data-id='secstruct'></span></b> ASA:<span data-id='asa'></span> <br>
+        <span data-id='descr'></span>
+        </p>`;
     }
 }
 
 /*
 ** Draw the newly fetched Proteins with highlighted residue onto canvases   
 */
-async function displayProteins(pdbList){
+async function displayProteins(dim_data){
+    pdbList = dim_data["identifiers"];
+    feature_arrays = dim_data["features"];
+
     if (pdbList.length !== numProteins){
         alert("Fatal Error: Protein Lengths Do not Match");
         console.log("Number of Displayed Proteins does not match");
@@ -301,12 +312,22 @@ async function displayProteins(pdbList){
         let newChain = pdbList[i][4];
         let newResId = pdbList[i].slice(5);
 
+        if (pdbList[i] !== feature_arrays[i][0]){
+            alert("Fatal Error: Server Side Protein Identifiers Do Not Match");
+            return;
+        }
+
         //Update Text Descriptions of Protein
         let protid = i+1;
         let pdb_text = newPdbId.toUpperCase();//capitalize every letter
         document.querySelector("#prot" + protid + " [data-id='pdbid']").textContent = pdb_text;
         document.querySelector("#prot" + protid + " [data-id='chainid']").textContent = newChain;
         document.querySelector("#prot" + protid + " [data-id='resid']").textContent = newResId;
+
+        document.querySelector("#prot" + protid + " [data-id='AAtype']").textContent = feature_arrays[i][1];
+        document.querySelector("#prot" + protid + " [data-id='secstruct']").textContent = feature_arrays[i][2];
+        document.querySelector("#prot" + protid + " [data-id='asa']").textContent = feature_arrays[i][3];
+        document.querySelector("#prot" + protid + " [data-id='descr']").textContent = feature_arrays[i][4];
 
         const proteinPromise = new Promise((resolve, reject) => {
             const loadSubscription = molStarInstances[i].events.loadComplete.subscribe(() => {
@@ -417,6 +438,15 @@ async function fetchDimData(dim){
 
         const dimdata = await response.json();
         //console.log(dimdata);
+
+        //Replace "MissingRecord" with n/a in return dimdata json
+        for (let i = 0; i < dimdata["features"].length; i++){
+            for (let j = 0; j < dimdata["features"][i].length; j++){
+                if (dimdata["features"][i][j] === "MissingRecord"){
+                    dimdata["features"][i][j] = "n/a";
+                }
+            }
+        }
 
         await displayProteins(dimdata);
         

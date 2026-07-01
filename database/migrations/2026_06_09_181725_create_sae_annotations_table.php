@@ -21,6 +21,8 @@ return new class extends Migration
             // SAE Dimension index (not randomized!)
             $table->unsignedBigInteger('dim_index');
 
+            $table->unsignedBigInteger('user_rand_dim_index');
+
             //user's text annotation for dimension
             $table->text('annotation');
 

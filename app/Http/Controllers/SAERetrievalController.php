@@ -9,6 +9,8 @@ use App\Models\User;
 
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+use LimitIterator;
+
 class SAERetrievalController extends Controller
 {
     /**
@@ -25,6 +27,8 @@ class SAERetrievalController extends Controller
      * Function should convert the user's random dim_id to actual one, query csv, and return data
      */
     public function getDimData(Request $request, string $dim_id){
+        $result = array();
+
         $user = $request->user();
 
         $rand_dim_id = (int)$dim_id;//1-indexed dimension
@@ -34,7 +38,7 @@ class SAERetrievalController extends Controller
 
         $filename = "top10perdim.csv";
         if (!Storage::disk('local')->exists($filename)) {
-            return response()->json(['error' => 'File not found']);
+            return response()->json(['error' => 'Identifier File not found']);
         }
 
         $filePath = Storage::disk('local')->path($filename);
@@ -48,7 +52,29 @@ class SAERetrievalController extends Controller
 
         $file->seek($true_dim_id - 1);
 
-        return response()->json($file->current());
+        $result["identifiers"] = $file->current();
+        $result["features"] = array();
+
+        //Query the Identifier features csv
+        $filename = "top10perdim_features.csv";
+        if (!Storage::disk('local')->exists($filename)) {
+            return response()->json(['error' => 'Feature File not found']);
+        }
+        $filePath = Storage::disk('local')->path($filename);
+        $file = new \SplFileObject($filePath, 'r');//backslash calls class from global namespace
+        // Set up CSV controls
+        $file->setFlags(\SplFileObject::READ_CSV | \SplFileObject::READ_AHEAD | \SplFileObject::SKIP_EMPTY | \SplFileObject::DROP_NEW_LINE);
+        //Calculate the target lines to read
+        $start_line = ($true_dim_id - 1) * 10 + 1;//+1 since the first line is the header, true SAE dims are 1-indexed
+        $limit = 10;
+
+        $limitedFile = new LimitIterator($file, $start_line, $limit);
+        foreach($limitedFile as $row){
+            $result["features"][] = $row;
+        }
+
+
+        return response()->json($result);
     }
 
     /**
@@ -94,6 +120,7 @@ class SAERetrievalController extends Controller
             [
                 'annotation' => $validated['description'],
                 'score'      => $validated['score'],
+                'user_rand_dim_index' => $rand_dim_id,
             ]
         );
 
@@ -132,15 +159,16 @@ class SAERetrievalController extends Controller
             $file = fopen('php://output', 'w');
 
             // Add the CSV headers
-            fputcsv($file, ['Dimension', 'Score', 'Annotation']);
+            fputcsv($file, ['Dimension', 'UserRandDimension', 'Score', 'Annotation']);
 
             // Use chunking to keep memory usage low
             SAEAnnotation::where('user_id', $user_id)
-                ->select('dim_index', 'score', 'annotation')
+                ->select('dim_index', 'user_rand_dim_index', 'score', 'annotation')
                 ->chunk(500, function ($annotations) use ($file) {
                     foreach ($annotations as $row) {
                         fputcsv($file, [
                             $row->dim_index,
+                            $row->user_rand_dim_index,
                             $row->score,
                             $row->annotation,
                         ]);

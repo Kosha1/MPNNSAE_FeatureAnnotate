@@ -17,6 +17,7 @@ class SAEAnnotation extends Model
     protected $fillable = [
         'user_id',
         'dim_index',
+        'user_rand_dim_index',
         'annotation',
         'score',
     ];
