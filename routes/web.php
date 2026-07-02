@@ -10,6 +10,10 @@ Route::get('/', function () {
     return view('welcome');
 })->name('base');
 
+Route::get('/info', function () {
+    return view('info');
+})->name('info.get');
+
 Route::get('/register', function () {
     return view('register.get');
 });

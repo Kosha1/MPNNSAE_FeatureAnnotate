@@ -108,7 +108,7 @@ class SAERetrievalController extends Controller
         $true_dim_id = (int) $user->saedim_map[$rand_dim_id - 1];//database array is 0 indexed
 
         $validated = $request->validate([
-            'description' => 'required|string|max:300',
+            'description' => 'required|string|max:500',
             'score' => 'required|integer|min:1|max:5'
         ]);
 

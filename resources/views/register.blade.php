@@ -6,6 +6,7 @@
     <title>SAE Annotation Registration</title>
 
     <link rel="stylesheet" href="{{ asset('css/styles.css') }}">
+    <link rel="shortcut icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
 
   </head>
   <body>

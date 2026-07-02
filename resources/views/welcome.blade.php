@@ -6,9 +6,11 @@
     <title>SAE Feature Annotate</title>
 
     <link rel="stylesheet" href="{{ asset('css/styles.css') }}">
+    <link rel="shortcut icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
 
   </head>
   <body>
-        <h1 class="center-text">MPNN SAE Feature Annotation Tool</h1>
+        <h1 class="center-text">ProteinMPNN SAE Feature Annotation Tool</h1>
         <p class="login-text"><a href="{{ route('login.get') }}">Login</a></p>
+        <p class="login-text"><a href="{{ route('info.get') }}">Information</a></p>
   </body>
